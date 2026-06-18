@@ -159,7 +159,7 @@ def ensure_ocr_models() -> None:
     if not ocr_available():
         st.session_state._ocr_models_ready = True
         return
-    with st.spinner("正在加载识别模型（仅首次较慢，请稍候）…"):
+    with st.spinner("正在加载识别模型（首次约 15～30 秒，请稍候）…"):
         warm_ocr_models()
     st.session_state._ocr_models_ready = True
 
@@ -174,7 +174,7 @@ def resolve_image_bytes() -> bytes | None:
 
 def run_ocr_only(image_bytes: bytes) -> str:
     ensure_ocr_models()
-    with st.spinner("正在识别配料表…"):
+    with st.spinner("正在识别配料表（约 10～40 秒，请勿关闭页面）…"):
         text, err = image_to_text(image_bytes)
     if err:
         st.warning(err)
@@ -190,7 +190,10 @@ def run_ocr_only(image_bytes: bytes) -> str:
         st.warning("未识别到文字，请换一张更清晰的照片或手动粘贴。")
         return ""
     st.session_state.ocr_text = text
-    st.success(f"识别完成（引擎：{last_ocr_engine()}），文字已填入右侧输入框。")
+    st.success(
+        f"识别完成（引擎：{last_ocr_engine()}，共 {len(text)} 字），"
+        "文字已填入右侧输入框，请核对后检测。"
+    )
     return text
 
 
@@ -200,7 +203,7 @@ def start_detection(banned: list[str]) -> None:
 
     if not text and image_bytes:
         ensure_ocr_models()
-        with st.spinner("正在识别配料表…"):
+        with st.spinner("正在识别配料表（约 10～40 秒，请勿关闭页面）…"):
             text, err = image_to_text(image_bytes)
         if err:
             st.warning(err)
@@ -354,7 +357,8 @@ def main() -> None:
         with st.container(border=True):
             card_title("上传配料表照片")
             st.markdown(
-                '<p class="ui-upload-hint">点击「上传图片」；支持 JPG、JPEG、PNG、WEBP</p>',
+                '<p class="ui-upload-hint">点击「上传图片」；支持 JPG、JPEG、PNG、WEBP。'
+                "请尽量正对配料表、光线充足；小字可拍近一些再上传。</p>",
                 unsafe_allow_html=True,
             )
             uploaded = st.file_uploader(
